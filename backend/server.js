@@ -99,7 +99,7 @@ app.post('/api/auth/signup', authLimiter, (req, res) => {
 
   const token = signAuthToken(created);
   res.cookie(COOKIE_NAME, token, getCookieOptions());
-  return res.status(201).json({ user: sanitizeUser(created) });
+  return res.status(201).json({ user: sanitizeUser(created), token });
 });
 
 // Auth: Login
@@ -122,7 +122,7 @@ app.post('/api/auth/login', authLimiter, (req, res) => {
 
   const token = signAuthToken(user);
   res.cookie(COOKIE_NAME, token, getCookieOptions());
-  return res.json({ user: sanitizeUser(user) });
+  return res.json({ user: sanitizeUser(user), token });
 });
 
 // Auth: Verify 2FA
@@ -154,7 +154,7 @@ app.post('/api/auth/verify-2fa', authLimiter, (req, res) => {
 
     const token = signAuthToken(user);
     res.cookie(COOKIE_NAME, token, getCookieOptions());
-    return res.json({ user: sanitizeUser(user) });
+    return res.json({ user: sanitizeUser(user), token });
   } catch {
     return res.status(401).json({ error: 'Expired or invalid 2FA session.' });
   }

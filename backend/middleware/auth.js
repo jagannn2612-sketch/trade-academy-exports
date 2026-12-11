@@ -49,7 +49,11 @@ function sanitizeUser(row) {
 }
 
 function requireAuth(req, res, next) {
-  const token = req.cookies && req.cookies[COOKIE_NAME];
+  const bearer =
+    req.headers.authorization && req.headers.authorization.startsWith('Bearer ')
+      ? req.headers.authorization.slice(7)
+      : null;
+  const token = (req.cookies && req.cookies[COOKIE_NAME]) || bearer;
   if (!token) {
     return res.status(401).json({ error: 'Authentication required' });
   }
