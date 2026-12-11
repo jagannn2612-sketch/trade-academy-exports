@@ -356,19 +356,28 @@ app.get('/api/admin/orders', adminLimiter, requireAdmin, (req, res) => {
   res.json({ orders });
 });
 
-// Admin: Update order status
+// Admin: Update order / CRM lead
 app.patch('/api/admin/orders/:id', adminLimiter, requireAdmin, (req, res) => {
   const id = Number(req.params.id);
-  const { status } = req.body || {};
-  if (!['pending', 'contacted', 'completed'].includes(status)) {
+  const { status, adminNotes, followUpDate } = req.body || {};
+  const allowed = ['new', 'pending', 'contacted', 'quoted', 'won', 'completed', 'closed'];
+  if (status !== undefined && !allowed.includes(status)) {
     return res.status(400).json({ error: 'Invalid status.' });
   }
-  const existing = db.prepare('SELECT id FROM orders WHERE id = ?').get(id);
+  const existing = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
   if (!existing) {
     return res.status(404).json({ error: 'Order not found.' });
   }
-  db.prepare('UPDATE orders SET status = ? WHERE id = ?').run(status, id);
-  res.json({ message: 'Order status updated.' });
+  db.prepare(
+    'UPDATE orders SET status = ?, adminNotes = ?, followUpDate = ? WHERE id = ?'
+  ).run(
+    status !== undefined ? status : existing.status,
+    adminNotes !== undefined ? String(adminNotes) : (existing.adminNotes || ''),
+    followUpDate !== undefined ? String(followUpDate) : (existing.followUpDate || ''),
+    id
+  );
+  const updated = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+  res.json({ order: updated });
 });
 
 app.listen(PORT, () => {

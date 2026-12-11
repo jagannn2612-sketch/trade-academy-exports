@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ShieldCheck, Lock, Plus, Trash2, Users, Package, KeyRound, LogOut, ArrowLeft, ShoppingBag, Phone, MessageCircle } from 'lucide-react';
+import { ShieldCheck, Lock, Plus, Trash2, Users, Package, KeyRound, LogOut, ArrowLeft, ShoppingBag, Phone, MessageCircle, Download, Save } from 'lucide-react';
 import { apiRequest } from '../api';
 
 export default function AdminPanel({ onBackToUser }) {
@@ -268,7 +268,7 @@ export default function AdminPanel({ onBackToUser }) {
         </button>
         <button type="button" className={tab === 'orders' ? 'active' : ''} onClick={() => setTab('orders')}>
           <ShoppingBag size={16} />
-          Orders &amp; Inquiries ({orders.length})
+          CRM &amp; Orders ({orders.length})
         </button>
         <button type="button" className={tab === 'users' ? 'active' : ''} onClick={() => setTab('users')}>
           <Users size={16} />
@@ -368,7 +368,43 @@ export default function AdminPanel({ onBackToUser }) {
 
       {tab === 'orders' && (
         <div className="admin-card">
-          <h3>Orders &amp; Inquiries</h3>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <h3 style={{ margin: 0 }}>CRM &amp; Orders Pipeline</h3>
+            {orders.length > 0 && (
+              <button
+                type="button"
+                className="btn-secondary"
+                onClick={() => {
+                  const headers = ['ID', 'Item', 'Quantity', 'Buyer', 'Email', 'Phone', 'Status', 'FollowUpDate', 'AdminNotes', 'BuyerNotes'];
+                  const rows = orders.map((o) => [
+                    o.id,
+                    o.itemTitle,
+                    o.quantity,
+                    o.userName,
+                    o.userEmail,
+                    o.phone,
+                    o.status,
+                    o.followUpDate || '',
+                    o.adminNotes || '',
+                    o.notes || '',
+                  ]);
+                  const csv = [headers, ...rows]
+                    .map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(','))
+                    .join('\n');
+                  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = 'crm-orders.csv';
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
+              >
+                <Download size={14} />
+                Export CSV
+              </button>
+            )}
+          </div>
           {orders.length === 0 ? (
             <p className="muted-text">No orders or inquiries yet.</p>
           ) : (
@@ -376,30 +412,100 @@ export default function AdminPanel({ onBackToUser }) {
               {orders.map((ord) => {
                 const digits = String(ord.phone || '').replace(/[^0-9]/g, '');
                 return (
-                  <div key={ord.id} className="admin-list-row order-row">
-                    <div>
-                      <strong>{ord.itemTitle}</strong> — Qty: <strong>{ord.quantity}</strong>
-                      <div className="row-meta">
-                        Buyer: {ord.userName} ({ord.userEmail}) • Phone: {ord.phone}
+                  <div key={ord.id} className="admin-list-row order-row" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '10px' }}>
+                      <div>
+                        <strong>{ord.itemTitle}</strong> — Qty: <strong>{ord.quantity}</strong>
+                        <div className="row-meta">
+                          Buyer: {ord.userName} ({ord.userEmail}) • Phone: {ord.phone}
+                        </div>
+                        {ord.notes && <div className="row-meta">Buyer Notes: {ord.notes}</div>}
                       </div>
-                      {ord.notes && <div className="row-meta">Notes: {ord.notes}</div>}
-                    </div>
-                    <div className="order-actions">
-                      <a href={`tel:${ord.phone}`} className="btn-secondary">
-                        <Phone size={14} />
-                        Call
-                      </a>
-                      {digits && (
-                        <a
-                          href={`https://wa.me/${digits}`}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="btn-secondary"
-                        >
-                          <MessageCircle size={14} />
-                          WhatsApp
+                      <div className="order-actions">
+                        <a href={`tel:${ord.phone}`} className="btn-secondary">
+                          <Phone size={14} />
+                          Call
                         </a>
-                      )}
+                        {digits && (
+                          <a
+                            href={`https://wa.me/${digits}`}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="btn-secondary"
+                          >
+                            <MessageCircle size={14} />
+                            WhatsApp
+                          </a>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', paddingTop: '8px', borderTop: '1px solid #e2e8f0' }}>
+                      <select
+                        value={ord.status || 'new'}
+                        onChange={(e) =>
+                          setOrders((prev) =>
+                            prev.map((o) => (o.id === ord.id ? { ...o, status: e.target.value } : o))
+                          )
+                        }
+                        style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                      >
+                        <option value="new">New</option>
+                        <option value="contacted">Contacted</option>
+                        <option value="quoted">Quoted</option>
+                        <option value="won">Won</option>
+                        <option value="closed">Closed</option>
+                      </select>
+
+                      <input
+                        type="date"
+                        value={ord.followUpDate || ''}
+                        onChange={(e) =>
+                          setOrders((prev) =>
+                            prev.map((o) => (o.id === ord.id ? { ...o, followUpDate: e.target.value } : o))
+                          )
+                        }
+                        style={{ padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                      />
+
+                      <input
+                        type="text"
+                        placeholder="Call / follow-up notes..."
+                        value={ord.adminNotes || ''}
+                        onChange={(e) =>
+                          setOrders((prev) =>
+                            prev.map((o) => (o.id === ord.id ? { ...o, adminNotes: e.target.value } : o))
+                          )
+                        }
+                        style={{ flex: 1, minWidth: '180px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbd5e1' }}
+                      />
+
+                      <button
+                        type="button"
+                        className="btn-primary"
+                        style={{ padding: '6px 12px', fontSize: '0.82rem' }}
+                        onClick={async () => {
+                          setError('');
+                          setStatusMsg('');
+                          try {
+                            const res = await apiRequest(`/api/admin/orders/${ord.id}`, {
+                              method: 'PATCH',
+                              body: JSON.stringify({
+                                status: ord.status,
+                                followUpDate: ord.followUpDate || '',
+                                adminNotes: ord.adminNotes || '',
+                              }),
+                            });
+                            setOrders((prev) => prev.map((o) => (o.id === ord.id ? res.order : o)));
+                            setStatusMsg(`Saved CRM update for ${ord.userName}.`);
+                          } catch (err) {
+                            setError(err.message);
+                          }
+                        }}
+                      >
+                        <Save size={14} />
+                        Save
+                      </button>
                     </div>
                   </div>
                 );

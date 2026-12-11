@@ -50,10 +50,19 @@ db.exec(`
     quantity TEXT NOT NULL,
     phone TEXT NOT NULL,
     notes TEXT,
-    status TEXT NOT NULL DEFAULT 'pending',
+    status TEXT NOT NULL DEFAULT 'new',
+    adminNotes TEXT DEFAULT '',
+    followUpDate TEXT DEFAULT '',
     createdAt TEXT NOT NULL DEFAULT (datetime('now'))
   );
 `);
+
+try {
+  db.exec(`ALTER TABLE orders ADD COLUMN adminNotes TEXT DEFAULT '';`);
+} catch {}
+try {
+  db.exec(`ALTER TABLE orders ADD COLUMN followUpDate TEXT DEFAULT '';`);
+} catch {}
 
 function seedDatabase() {
   const adminEmail = 'admin@tradeacademy.com';
